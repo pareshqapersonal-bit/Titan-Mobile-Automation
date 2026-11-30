@@ -14,6 +14,39 @@ jobs:
     timeout-minutes: 180
 
     steps:
+      - name: Compute Start Time
+        id: start
+        run: echo "start_time=$(TZ=Asia/Kolkata date '+%d-%b-%Y %I:%M %p IST')" >> "$GITHUB_OUTPUT"
+
+      - name: Email Run Started
+        # A mail failure must never stop the test run
+        continue-on-error: true
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: ${{ secrets.SMTP_SERVER || 'smtp.gmail.com' }}
+          server_port: ${{ secrets.SMTP_PORT || '465' }}
+          secure: ${{ (secrets.SMTP_PORT || '465') == '465' }}
+          username: ${{ secrets.EMAIL_USERNAME }}
+          password: ${{ secrets.EMAIL_PASSWORD }}
+          from: Titan Mobile Automation <${{ secrets.EMAIL_USERNAME }}>
+          to: qa@uppercliff.com
+          subject: "Titan Eyewear Mobile Automation | STARTED | Run #${{ github.run_number }}"
+          html_body: |
+            <html>
+            <body>
+            <h2>Titan Eyewear Mobile Automation - Run Started</h2>
+            <table border="1" cellpadding="6" cellspacing="0">
+              <tr><td><b>Run</b></td><td>#${{ github.run_number }}</td></tr>
+              <tr><td><b>Triggered By</b></td><td>${{ github.event_name }}</td></tr>
+              <tr><td><b>Started At</b></td><td>${{ steps.start.outputs.start_time }}</td></tr>
+              <tr><td><b>Branch</b></td><td>${{ github.ref_name }}</td></tr>
+              <tr><td><b>Test Suite</b></td><td>testng-cancel-order.xml</td></tr>
+            </table>
+            <p>The results report will follow when the run finishes.</p>
+            <p><a href="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}">Watch the run live on GitHub Actions</a></p>
+            </body>
+            </html>
+
       - name: Checkout Code
         uses: actions/checkout@v4
 
