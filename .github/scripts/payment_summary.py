@@ -21,6 +21,21 @@ def param(method, index):
     return ""
 
 
+def split_products(products):
+    """'[Sunglasses:SKU1, Eyeglasses:SKU2]' (List<CartProduct>.toString) -> [(category, sku), ...]."""
+    text = products.strip()
+    if text.startswith("[") and text.endswith("]"):
+        text = text[1:-1]
+    items = []
+    for part in text.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        category, sep, sku = part.rpartition(":")
+        items.append((category.strip(), sku.strip()) if sep else ("", part))
+    return items
+
+
 def main(path):
     try:
         root = ET.parse(path).getroot()
@@ -71,10 +86,13 @@ def main(path):
     if failures:
         out += ['<h3>Failed Cases</h3>',
                 '<table border="1" cellpadding="6" cellspacing="0">',
-                '<tr style="background:#eee"><th>Test Case</th><th>Products</th>'
+                '<tr style="background:#eee"><th>Test Case</th><th>SKU</th><th>Category</th>'
                 '<th>Payment Method</th><th>Reason</th></tr>']
         for tc, products, method, msg in failures:
-            out.append(f'<tr><td>{html.escape(tc)}</td><td>{html.escape(products)}</td>'
+            items = split_products(products)
+            skus = "<br>".join(html.escape(sku) for _, sku in items) or "-"
+            cats = "<br>".join(html.escape(cat) or "-" for cat, _ in items) or "-"
+            out.append(f'<tr><td>{html.escape(tc)}</td><td><b>{skus}</b></td><td>{cats}</td>'
                        f'<td>{html.escape(method)}</td><td>{html.escape(msg)}</td></tr>')
         out.append('</table>')
 
